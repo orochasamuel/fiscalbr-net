@@ -1,7 +1,10 @@
 ﻿using System;
+using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 
 namespace FiscalBr.Common.Sped
@@ -24,6 +27,18 @@ namespace FiscalBr.Common.Sped
 
         public List<string> Linhas { get; private set; }
         public List<string> Erros { get; private set; }
+
+        /// <summary>
+        /// Mês a que se referem as informações do arquivo.
+        ///
+        /// Decide a validade de cada campo no período declarado: um campo que passou a ser exigido, ou
+        /// deixou de ser, entre a competência e hoje sai diferente conforme esta data. Quando nula, o
+        /// EscreverCampos assume o mês corrente — e aí um arquivo retroativo é escrito com as regras de
+        /// hoje em vez das da época.
+        ///
+        /// Nula por padrão: mantém o comportamento anterior para quem não informar.
+        /// </summary>
+        public DateTime? CompetenciaDeclaracao { get; set; }
 
         public ArquivoSped()
         {
@@ -163,7 +178,7 @@ namespace FiscalBr.Common.Sped
         protected void EscreverLinha(RegistroSped registro)
         {
             string erro;
-            string texto = registro.EscreverCampos(out erro, null, true);
+            string texto = registro.EscreverCampos(out erro, CompetenciaDeclaracao, true);
 
             if (!string.IsNullOrEmpty(erro))
                 Erros.Add(erro);
@@ -179,6 +194,28 @@ namespace FiscalBr.Common.Sped
             Linhas.Add(args.Linha);
         }
 
+        // Descarta as propriedades que comprovadamente não podem conter filho — texto, número, data,
+        // enum e seus anuláveis. Um registro tem uma dúzia dessas e uma ou duas navegações, e antes o
+        // percurso chamava GetValue em todas, uma vez por registro escrito.
+        //
+        // O critério é conservador de propósito: só sai da lista o que é certamente escalar. Qualquer
+        // outro tipo, inclusive object e interfaces, continua sendo visitado como antes.
+        private static readonly ConcurrentDictionary<Type, PropertyInfo[]> PropriedadesNavegaveis =
+            new ConcurrentDictionary<Type, PropertyInfo[]>();
+
+        private static bool EhEscalar(Type t)
+        {
+            t = Nullable.GetUnderlyingType(t) ?? t;
+            return t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(decimal)
+                || t == typeof(DateTime) || t == typeof(TimeSpan) || t == typeof(Guid);
+        }
+
+        private static PropertyInfo[] ObtemPropriedadesNavegaveis(Type tipo)
+        {
+            return PropriedadesNavegaveis.GetOrAdd(tipo,
+                t => t.GetProperties().Where(p => !EhEscalar(p.PropertyType)).ToArray());
+        }
+
         protected virtual void GerarComFilhos(object registro)
         {
             if (registro == null)
@@ -188,13 +225,7 @@ namespace FiscalBr.Common.Sped
             if (registro is RegistroSped)
                 EscreverLinha(registro as RegistroSped);
 
-            var tipo = registro.GetType();
-
-            var propriedades = tipo
-                                .GetProperties()
-                                .ToList();
-
-            foreach (var propriedade in propriedades)
+            foreach (var propriedade in ObtemPropriedadesNavegaveis(registro.GetType()))
             {
                 var valor = propriedade.GetValue(registro);
 
