@@ -1,5 +1,6 @@
 ﻿using FiscalBr.Common.Sped.Interfaces;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -179,18 +180,17 @@ namespace FiscalBr.Common.Sped
             return (SpedRegistrosAttribute)Attribute.GetCustomAttribute(tipo, typeof(SpedRegistrosAttribute));
         }
 
-        private static readonly Dictionary<string, SpedCamposAttribute[]> SpedCamposAttributeRepository = new Dictionary<string, SpedCamposAttribute[]>();
+        // Mesmo cache de antes, agora chaveado pelo próprio PropertyInfo (dispensa montar uma string
+        // a cada consulta) e sem lock. Escrever um SPED chama este método uma vez por campo de cada
+        // registro — passa de um milhão de vezes num arquivo mensal — e todas disputavam o mesmo lock.
+        // O resultado devolvido é idêntico.
+        private static readonly ConcurrentDictionary<PropertyInfo, SpedCamposAttribute[]> SpedCamposAttributeRepository =
+            new ConcurrentDictionary<PropertyInfo, SpedCamposAttribute[]>();
 
         private static SpedCamposAttribute[] GetSpedCamposAttribute(PropertyInfo prop)
         {
-            lock (SpedCamposAttributeRepository)
-            {
-                string propName = $"{prop.DeclaringType.FullName}.{prop.Name}";
-                if (!SpedCamposAttributeRepository.ContainsKey(propName))
-                    SpedCamposAttributeRepository.Add(propName, (SpedCamposAttribute[])Attribute.GetCustomAttributes(prop, typeof(SpedCamposAttribute)));
-
-                return SpedCamposAttributeRepository[propName];
-            }
+            return SpedCamposAttributeRepository.GetOrAdd(prop,
+                p => (SpedCamposAttribute[])Attribute.GetCustomAttributes(p, typeof(SpedCamposAttribute)));
         }
 
         private static SpedCamposAttribute ObtemAtributoPropriedadeAtual(PropertyInfo prop, int index = 0)
@@ -207,7 +207,7 @@ namespace FiscalBr.Common.Sped
 
         private static int ObtemVersaoPropriedadeAtual(PropertyInfo prop, int index = 0)
         {
-            var temp = (SpedCamposAttribute)Attribute.GetCustomAttributes(prop, typeof(SpedCamposAttribute), true)[index];
+            var temp = GetSpedCamposAttribute(prop)[index]; // usa o cache, em vez de refletir de novo
 
             return temp.Versao;
         }
@@ -219,16 +219,22 @@ namespace FiscalBr.Common.Sped
             return attrs.FirstOrDefault(f => f.Versao == versao);
         }
 
+        // A ordem das propriedades de um tipo não muda em tempo de execução, mas era recalculada a cada
+        // registro escrito: GetProperties, mais um GetCustomAttributes por propriedade só para ordenar,
+        // mais uma List nova. Passa a ser calculada uma vez por tipo. Mesma lista, mesma ordem.
+        private static readonly ConcurrentDictionary<Type, List<PropertyInfo>> PropriedadesOrdenadasRepository =
+            new ConcurrentDictionary<Type, List<PropertyInfo>>();
+
         private static List<System.Reflection.PropertyInfo> ObtemListaComPropriedadesOrdenadas(Type tipo)
         {
             /*
              * http://stackoverflow.com/questions/22306689/get-properties-of-class-by-order-using-reflection
              */
-            return tipo.GetProperties().OrderBy(p => p.GetCustomAttributes(typeof(SpedCamposAttribute), true)
-                .Cast<SpedCamposAttribute>()
-                .Select(a => a.Ordem)
-                .FirstOrDefault())
-                .ToList();
+            return PropriedadesOrdenadasRepository.GetOrAdd(tipo,
+                t => t.GetProperties().OrderBy(p => GetSpedCamposAttribute(p)
+                    .Select(a => a.Ordem)
+                    .FirstOrDefault())
+                    .ToList());
         }
 
         /// <summary>
