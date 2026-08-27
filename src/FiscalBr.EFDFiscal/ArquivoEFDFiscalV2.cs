@@ -121,36 +121,53 @@ namespace FiscalBr.EFDFiscal
             #region Totalizar blocos
             if (totalizarBlocos) //Calcula os X990 de todos os blocos e readiciona as linhas de totaliza��o -> |X990|
             {
-                var registros = Linhas
-                    .Where(x => x.Length > 6 && x.Substring(2, 3) != "990") // Pega s� as linhas que n�o se tratam de totalizadores
-                    .Select(x => x.Substring(1, 4));
+                // Conta uma vez por bloco. Antes 'registros' era preguiçoso e cada um dos nove
+                // contadores abaixo reprocessava a lista inteira, refazendo o Substring de todas as
+                // linhas — nove varreduras completas do arquivo.
+                var linhasPorBloco = new Dictionary<char, int>();
+                foreach (var linha in Linhas)
+                {
+                    if (linha.Length <= 6 || linha.Substring(2, 3) == "990") // totalizadores não se contam
+                        continue;
+
+                    int qtd;
+                    linhasPorBloco.TryGetValue(linha[1], out qtd);
+                    linhasPorBloco[linha[1]] = qtd + 1;
+                }
+
+                Func<char, int> totalDoBloco = prefixo =>
+                {
+                    int qtd;
+                    linhasPorBloco.TryGetValue(prefixo, out qtd);
+                    return qtd + 1; // +1 pela própria linha do X990
+                };
 
                 if (Bloco0 != null)
-                    Bloco0.Reg0990 = new Bloco0.Registro0990() { QtdLin0 = registros.Where(x => x.StartsWith("0")).Count() + 1 };
+                    Bloco0.Reg0990 = new Bloco0.Registro0990() { QtdLin0 = totalDoBloco('0') };
 
                 if (Bloco1 != null)
-                    Bloco1.Reg1990 = new Bloco1.Registro1990() { QtdLin1 = registros.Where(x => x.StartsWith("1")).Count() + 1 };
+                    Bloco1.Reg1990 = new Bloco1.Registro1990() { QtdLin1 = totalDoBloco('1') };
 
                 if (BlocoB != null)
-                    BlocoB.RegB990 = new BlocoB.RegistroB990() { QtdLinB = registros.Where(x => x.StartsWith("B")).Count() + 1 };
+                    BlocoB.RegB990 = new BlocoB.RegistroB990() { QtdLinB = totalDoBloco('B') };
 
                 if (BlocoC != null)
-                    BlocoC.RegC990 = new BlocoC.RegistroC990() { QtdLinC = registros.Where(x => x.StartsWith("C")).Count() + 1 };
+                    BlocoC.RegC990 = new BlocoC.RegistroC990() { QtdLinC = totalDoBloco('C') };
 
                 if (BlocoD != null)
-                    BlocoD.RegD990 = new BlocoD.RegistroD990() { QtdLinD = registros.Where(x => x.StartsWith("D")).Count() + 1 };
+                    BlocoD.RegD990 = new BlocoD.RegistroD990() { QtdLinD = totalDoBloco('D') };
 
                 if (BlocoE != null)
-                    BlocoE.RegE990 = new BlocoE.RegistroE990() { QtdLinE = registros.Where(x => x.StartsWith("E")).Count() + 1 };
+                    BlocoE.RegE990 = new BlocoE.RegistroE990() { QtdLinE = totalDoBloco('E') };
 
                 if (BlocoG != null)
-                    BlocoG.RegG990 = new BlocoG.RegistroG990() { QtdLinG = registros.Where(x => x.StartsWith("G")).Count() + 1 };
+                    BlocoG.RegG990 = new BlocoG.RegistroG990() { QtdLinG = totalDoBloco('G') };
 
                 if (BlocoH != null)
-                    BlocoH.RegH990 = new BlocoH.RegistroH990() { QtdLinH = registros.Where(x => x.StartsWith("H")).Count() + 1 };
+                    BlocoH.RegH990 = new BlocoH.RegistroH990() { QtdLinH = totalDoBloco('H') };
 
                 if (BlocoK != null)
-                    BlocoK.RegK990 = new BlocoK.RegistroK990() { QtdLinK = registros.Where(x => x.StartsWith("K")).Count() + 1 };
+                    BlocoK.RegK990 = new BlocoK.RegistroK990() { QtdLinK = totalDoBloco('K') };
 
                 GerarLinhas(); //Gera as linhas novamente com os totalizadores calculados
             }
@@ -171,20 +188,28 @@ namespace FiscalBr.EFDFiscal
                 Reg9999 = new Bloco9.Registro9999()
             };
 
-            var diferentes = Linhas
-                    .Where(x => x.Length > 6)
-                    .Select(x => x.Substring(1, 4))
-                    .Distinct();
-
-            foreach (var registro in diferentes)
+            // Uma passada, contando enquanto percorre. Antes fazia um Distinct sobre todas as linhas
+            // e, para CADA registro distinto, outra varredura completa com StartsWith.
+            // O Dictionary preserva a ordem de inserção, então os 9900 saem na mesma sequência.
+            var contagemPorRegistro = new Dictionary<string, int>();
+            foreach (var linha in Linhas)
             {
-                var _9900 = new Bloco9.Registro9900()
-                {
-                    RegBlc = registro,
-                    QtdRegBlc = Linhas.Where(x => x.StartsWith($"|{registro}|")).Count()
-                };
+                if (linha.Length <= 6 || linha[5] != '|')
+                    continue;
 
-                Bloco9.Reg9001.Reg9900s.Add(_9900);
+                var registro = linha.Substring(1, 4);
+                int qtd;
+                contagemPorRegistro.TryGetValue(registro, out qtd);
+                contagemPorRegistro[registro] = qtd + 1;
+            }
+
+            foreach (var item in contagemPorRegistro)
+            {
+                Bloco9.Reg9001.Reg9900s.Add(new Bloco9.Registro9900()
+                {
+                    RegBlc = item.Key,
+                    QtdRegBlc = item.Value
+                });
             }
 
             Bloco9.Reg9001.Reg9900s.Add(new Bloco9.Registro9900()
