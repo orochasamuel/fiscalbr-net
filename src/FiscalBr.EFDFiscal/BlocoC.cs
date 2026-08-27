@@ -4628,7 +4628,7 @@ namespace FiscalBr.EFDFiscal
             ///     <para />
             ///     - Código de classe de consumo de fornecimento d'água
             /// </remarks>
-            [SpedCampos(9, "COD_CONS", "C", 2, 0, true, 2)]
+            [SpedCampos(9, "COD_CONS", "C", 2, 0, false, 2)]
             public IndClasseConsumoEnergiaOuGas CodCons { get; set; }
 
             /// <summary>
