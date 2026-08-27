@@ -1,6 +1,8 @@
 ﻿using FiscalBr.Common.Sped.Interfaces;
 using FiscalBr.Common.ValueObjects;
 using System;
+using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -165,27 +167,70 @@ namespace FiscalBr.Common.Sped
                 throw new Exception("Não é possível calcular o bloco 9 sem as linhas. Execute a função \"GerarLinhas()\", gere as linhas manualemnte ou leia um arquivo para preencher as linhas.");
         }
 
+        // Descarta as propriedades que comprovadamente não podem conter um registro filho - texto,
+        // número, data, enum e seus anuláveis - para não chamar GetValue em todas elas a cada registro.
+        // O critério é conservador: só sai da lista o que é certamente escalar.
+        private static readonly ConcurrentDictionary<Type, PropertyInfo[]> CachedPropriedadesNavegaveis =
+            new ConcurrentDictionary<Type, PropertyInfo[]>();
+
+        private static bool EhTipoEscalar(Type t)
+        {
+            t = Nullable.GetUnderlyingType(t) ?? t;
+            return t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(decimal)
+                || t == typeof(DateTime) || t == typeof(TimeSpan) || t == typeof(Guid);
+        }
+
+        private static PropertyInfo[] ObterPropriedadesNavegaveis(Type tipo)
+        {
+            return CachedPropriedadesNavegaveis.GetOrAdd(tipo,
+                t => t.GetProperties().Where(p => !EhTipoEscalar(p.PropertyType)).ToArray());
+        }
+
+        /// <summary>
+        /// Percorre os registros do bloco - e os filhos de cada registro - escrevendo cada um nas linhas.
+        /// </summary>
         protected virtual void GerarBlocoSped(IBlocoSped bloco)
         {
             if (bloco == null)
                 return;
 
-            object obj = null;
-
-            // TODO: Usar GetNestedTypes para GerarRegistroSped
-            GerarRegistroSped((IRegistroSped)obj);
+            GerarRegistrosFilhos(bloco);
         }
 
         /// <summary>
-        /// TODO: REFATORAR
+        /// Escreve o registro nas linhas e, na sequência, seus registros filhos.
         /// </summary>
-        /// <param name="registro"></param>
         protected virtual void GerarRegistroSped(IRegistroSped registro)
         {
             if (registro == null)
                 return;
 
             EscreverEAdicionarNasLinhas(registro);
+
+            GerarRegistrosFilhos(registro);
+        }
+
+        private void GerarRegistrosFilhos(object origem)
+        {
+            foreach (var propriedade in ObterPropriedadesNavegaveis(origem.GetType()))
+            {
+                var valor = propriedade.GetValue(origem);
+
+                if (valor == null)
+                    continue;
+
+                if (valor is IRegistroSped)
+                {
+                    GerarRegistroSped((IRegistroSped)valor);
+                }
+                //Lista de registros
+                else if (valor is IList)
+                {
+                    foreach (var item in (IList)valor)
+                        if (item is IRegistroSped)
+                            GerarRegistroSped((IRegistroSped)item);
+                }
+            }
         }
 
         /// <summary>
@@ -224,18 +269,24 @@ namespace FiscalBr.Common.Sped
                     return FormatarCampoString(valor, tamanho, '0');
 
             if (IsDateTime(tpProp))
+            {
+                // Campo opcional não informado: Convert.ToDateTime("") lança FormatException.
+                if (!valor.HasValue())
+                    return string.Empty;
+
                 if (IsHour(tpAttr))
                     return FormatarCampoDateTime(Convert.ToDateTime(valor), "hhmmss");
                 else if (IsMonthAndYear(tpAttr))
                     return FormatarCampoDateTime(Convert.ToDateTime(valor), "MMyyyy");
                 else
                     return FormatarCampoDateTime(Convert.ToDateTime(valor), "ddMMyyyy");
+            }
 
             if (IsDecimal(tpProp))
             {
-                if (ehObrigatorio)
-                    if (!valor.HasValue())
-                        return FormatarCampoDecimal(Constantes.VZero, qtdCasas);
+                // Campo opcional não informado: Convert.ToDecimal("") lança FormatException.
+                if (!valor.HasValue())
+                    return ehObrigatorio ? FormatarCampoDecimal(Constantes.VZero, qtdCasas) : string.Empty;
 
                 return FormatarCampoDecimal(Convert.ToDecimal(valor), qtdCasas);
             }
@@ -367,7 +418,8 @@ namespace FiscalBr.Common.Sped
 
         private void EscreverEAdicionarNasLinhas(IRegistroSped reg, DateTime? competencia = null, bool? removerQuebraLinha = null)
         {
-            Linhas.Add(EscreverLinha(reg, competencia, removerQuebraLinha));
+            // Cada item de "Linhas" é uma linha: a quebra é acrescentada só na hora de gravar o arquivo.
+            Linhas.Add(EscreverLinha(reg, competencia, removerQuebraLinha ?? true));
         }
 
         public virtual string EscreverLinha(IRegistroSped reg, DateTime? competencia = null, bool? removerQuebraLinha = null)
@@ -459,7 +511,7 @@ namespace FiscalBr.Common.Sped
                 sb.Append(NewLine());
             }
 
-            return removerQuebraLinha.HasValue ? sb.ToString().Trim() : sb.ToString();
+            return removerQuebraLinha.GetValueOrDefault() ? sb.ToString().Trim() : sb.ToString();
         }
 
         public virtual string[] EscreverLinhas(List<IRegistroSped> regs, DateTime? competencia = null, bool? removerQuebraLinha = null)
@@ -497,12 +549,12 @@ namespace FiscalBr.Common.Sped
 
         public virtual string FormatarCampoDecimal(decimal v)
         {
-            return FormatarCampoDecimal(v);
+            return FormatarCampoDecimal((decimal?)v, 2);
         }
 
         public virtual string FormatarCampoDecimal(decimal v, int qtdCasas)
         {
-            return FormatarCampoDecimal(v, qtdCasas);
+            return FormatarCampoDecimal((decimal?)v, qtdCasas);
         }
 
         public virtual string FormatarCampoDecimal(decimal? v)
@@ -513,19 +565,30 @@ namespace FiscalBr.Common.Sped
         public virtual string FormatarCampoDecimal(decimal? v, int qtdCasas)
         {
             if (v.HasValue)
-                return string.Format(CultureInfo.GetCultureInfo("pt-BR"), $"{{0:0.{qtdCasas}}}", v);
+                return string.Format(CultureInfo.GetCultureInfo("pt-BR"), ObterMascaraDecimal(qtdCasas), v);
 
             return string.Empty;
         }
 
+        /// <summary>
+        /// Monta a máscara com a quantidade de casas decimais do campo, ex: 2 -> "{0:0.00}".
+        /// </summary>
+        private static string ObterMascaraDecimal(int qtdCasas)
+        {
+            if (qtdCasas <= 0)
+                return "{0:0}";
+
+            return string.Concat("{0:0.", new string('0', qtdCasas), "}");
+        }
+
         public virtual string FormatarCampoInt(int v)
         {
-            return FormatarCampoInt(v, 0);
+            return FormatarCampoInt((int?)v, 0);
         }
 
         public virtual string FormatarCampoInt(int v, int tamanho)
         {
-            return FormatarCampoInt(v, tamanho);
+            return FormatarCampoInt((int?)v, tamanho);
         }
 
         public virtual string FormatarCampoInt(int? v)
