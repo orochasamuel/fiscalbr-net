@@ -2936,31 +2936,31 @@ namespace FiscalBr.EFDFiscal
             ///    Valor unitário da mercadoria, considerando a unidade utilizada para informar o campo “QUANT_CONV”, correspondente ao valor do campo VL_UNIT_CONV, preenchido na ocasião da entrada
             /// </summary>
             [SpedCampos(15, "VL_UNIT_CONV_ENTRADA", "N", 0, 6, false, 2)]
-            public string VlUnitConvEntrada { get; set; }
+            public decimal VlUnitConvEntrada { get; set; }
 
             /// <summary>
             ///   Valor unitário do ICMS correspondente ao valor do campo VL_UNIT_ICMS_OP_CONV,  preenchido na ocasião da entrada
             /// </summary>
             [SpedCampos(16, "VL_UNIT_ICMS_OP_CONV_ENTRADA", "N", 0, 6, false, 2)]
-            public string VlUnitIcmsOpConvEntrada { get; set; }
+            public decimal VlUnitIcmsOpConvEntrada { get; set; }
 
             /// <summary>
             ///    Valor unitário da base de cálculo doimposto pago ou retido anteriormentepor substituição, correspondente ao valor do campo VL_UNIT_BC_ICMS_ST_CONV, preenchido na ocasião da entrada
             /// </summary>
             [SpedCampos(17, "VL_UNIT_BC_ICMS_ST_CONV_ENTRADA", "N", 0, 6, false, 2)]
-            public string VlUnitBcIcmsStConvEntrada { get; set; }
+            public decimal VlUnitBcIcmsStConvEntrada { get; set; }
 
             /// <summary>
             ///    Valor unitário do imposto pago ou retido anteriormente por substituição, inclusive FCP se devido, correspondente ao valor do campo VL_UNIT_ICMS_ST_CONV, preenchido na ocasião da entrada
             /// </summary>
             [SpedCampos(18, "VL_UNIT_ICMS_ST_CONV_ENTRADA", "N", 0, 6, false, 2)]
-            public string VlUnitIcmsStConvEntrada { get; set; }
+            public decimal VlUnitIcmsStConvEntrada { get; set; }
 
             /// <summary>
             ///   Valor unitário do FCP_ST, correspondente ao valor do campo VL_UNIT_FCP_ST_CONV, preenchido na ocasião da entrada
             /// </summary>
             [SpedCampos(19, "VL_UNIT_FCP_ST_CONV_ENTRADA", "N", 0, 6, false, 2)]
-            public string VlUnitFcpStConvEntrada { get; set; }
+            public decimal VlUnitFcpStConvEntrada { get; set; }
         }
 
         /// <summary>
