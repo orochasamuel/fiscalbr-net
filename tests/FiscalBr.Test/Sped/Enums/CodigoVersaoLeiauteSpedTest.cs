@@ -36,6 +36,14 @@ namespace FiscalBr.Test.Sped.Enums
         }
 
         [Theory]
+        [InlineData(IndCodSitDoc.DocumentoFiscalReducaoValoresOuQuantidades, "09")]
+        [InlineData(IndCodSitDoc.DocumentoFiscalReducaoValoresOuQuantidadesExtemporaneo, "10")]
+        public void CodigoSituacaoReducaoEfdFiscalTest(IndCodSitDoc situacao, string esperado)
+        {
+            Assert.Equal(esperado, situacao.ToDefaultValue());
+        }
+
+        [Theory]
         [InlineData(CodVersaoSpedFiscal.V2)]
         [InlineData(CodVersaoSpedFiscal.V3)]
         [InlineData(CodVersaoSpedFiscal.V4)]
@@ -55,6 +63,7 @@ namespace FiscalBr.Test.Sped.Enums
         [InlineData(CodVersaoSpedFiscal.V18)]
         [InlineData(CodVersaoSpedFiscal.V19)]
         [InlineData(CodVersaoSpedFiscal.V20)]
+        [InlineData(CodVersaoSpedFiscal.V21)]
         public void CodigoVersaoLeiauteSpedFiscalTest(CodVersaoSpedFiscal v)
         {
             Assert.Equal(v.ToString("D").PadLeft(3, '0'), v.ToDefaultValue());
@@ -98,7 +107,8 @@ namespace FiscalBr.Test.Sped.Enums
 
         [Theory]
         [InlineData(VersaoLeiauteSped.V2, CodVersaoSpedFiscal.V2)]
-        [InlineData(null, CodVersaoSpedFiscal.V20)]
+        [InlineData(VersaoLeiauteSped.V20, CodVersaoSpedFiscal.V20)]
+        [InlineData(null, CodVersaoSpedFiscal.V21)]
         public void ObterEnumVersaoEFDFiscalTest(VersaoLeiauteSped? v, CodVersaoSpedFiscal? resultadoEsperado)
         {
             var maiorVersao = (int)EnumHelpers.GetEnumMaxValue<CodVersaoSpedFiscal>();
@@ -119,6 +129,7 @@ namespace FiscalBr.Test.Sped.Enums
         [InlineData(VersaoLeiauteSped.V9, 9)]
         [InlineData(VersaoLeiauteSped.V10, 10)]
         [InlineData(VersaoLeiauteSped.V17, 17)]
+        [InlineData(VersaoLeiauteSped.V21, 21)]
         [InlineData(null, 20)]
         public void ObterIntVersaoEFDFiscalTest(VersaoLeiauteSped? v, int versaoEsperada)
         {
@@ -144,7 +155,7 @@ namespace FiscalBr.Test.Sped.Enums
         }
 
         [Theory]
-        [InlineData(19)]
+        [InlineData(20)]
         public void ObterNumeroVersoesEFDFiscalTest(int qtdEsperada)
         {
             var efd = new ArquivoEFDFiscalV2();
