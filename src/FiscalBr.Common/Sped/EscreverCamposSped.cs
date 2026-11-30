@@ -250,6 +250,7 @@ namespace FiscalBr.Common.Sped
 
         private static bool SomenteParaLeitura(System.Reflection.PropertyInfo property)
         {
+            if (property.IsDefined(typeof(System.Runtime.Serialization.IgnoreDataMemberAttribute), false)) return true;
             if (property.PropertyType.BaseType.Equals(typeof(RegistroSped))) return true;
 
             if (property.PropertyType.IsGenericType &&

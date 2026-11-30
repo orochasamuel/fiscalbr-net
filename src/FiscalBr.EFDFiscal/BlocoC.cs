@@ -2020,8 +2020,20 @@ namespace FiscalBr.EFDFiscal
             /// <summary>
             ///     Quantidade do item
             /// </summary>
-            [SpedCampos(5, "QTD", "N", 0, 5, true, 2)]
-            public decimal Qtd { get; set; }
+            [System.Runtime.Serialization.IgnoreDataMember]
+            public decimal Qtd
+            {
+                get { return QtdEscriturada.GetValueOrDefault(); }
+                set { QtdEscriturada = value; }
+            }
+
+            /// <summary>
+            /// Campo 05 do C170. Para redução de valores emitida por terceiro em 2026, use null
+            /// quando a quantidade do item for zero (Guia Prático 3.2.4). Qtd continua disponível
+            /// para os consumidores que sempre informam a quantidade.
+            /// </summary>
+            [SpedCampos(5, "QTD", "N", 0, 5, false, 2)]
+            public decimal? QtdEscriturada { get; set; } = 0m;
 
             /// <summary>
             ///     Unidade do item
