@@ -613,37 +613,37 @@ namespace FiscalBr.EFDFiscal
             ///    Valor líquido do frete 
             /// </summary>
             [SpedCampos(8, "VL_LIQ_FRT", "N", 0, 2, true, 2)]
-            public string VlLiqFrt { get; set; }
+            public decimal VlLiqFrt { get; set; }
 
             /// <summary>
             ///     Soma de valores de Sec/Cat (serviços de coleta/custo adicional de transporte) 
             /// </summary>
             [SpedCampos(9, "VL_SEC_CAT", "N", 0, 2, false, 2)]
-            public string VlSecCat { get; set; }
+            public decimal VlSecCat { get; set; }
 
             /// <summary>
             ///     Soma de valores de despacho
             /// </summary>
             [SpedCampos(10, "VL_DESP", "N", 0, 2, false, 2)]
-            public string VlDesp { get; set; }
+            public decimal VlDesp { get; set; }
 
             /// <summary>
             ///     Soma dos valores de pedágio
             /// </summary>
             [SpedCampos(11, "VL_PEDG", "N", 0, 2, false, 2)]
-            public string VlPedg { get; set; }
+            public decimal VlPedg { get; set; }
 
             /// <summary>
             ///    Outros valores 
             /// </summary>
             [SpedCampos(12, "VL_OUT", "N", 0, 2, false, 2)]
-            public string VlOut { get; set; }
+            public decimal VlOut { get; set; }
 
             /// <summary>
             ///     Valor total do frete
             /// </summary>
             [SpedCampos(13, "VL_FRT", "N", 0, 2, true, 2)]
-            public string VlFrt { get; set; }
+            public decimal VlFrt { get; set; }
 
             /// <summary>
             ///     Sigla da UF da placa do veículo
