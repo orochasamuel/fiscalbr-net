@@ -55,6 +55,7 @@ namespace FiscalBr.Test.Sped.Enums
         [InlineData(CodVersaoSpedFiscal.V18)]
         [InlineData(CodVersaoSpedFiscal.V19)]
         [InlineData(CodVersaoSpedFiscal.V20)]
+        [InlineData(CodVersaoSpedFiscal.V21)]
         public void CodigoVersaoLeiauteSpedFiscalTest(CodVersaoSpedFiscal v)
         {
             Assert.Equal(v.ToString("D").PadLeft(3, '0'), v.ToDefaultValue());
@@ -98,7 +99,8 @@ namespace FiscalBr.Test.Sped.Enums
 
         [Theory]
         [InlineData(VersaoLeiauteSped.V2, CodVersaoSpedFiscal.V2)]
-        [InlineData(null, CodVersaoSpedFiscal.V20)]
+        [InlineData(VersaoLeiauteSped.V21, CodVersaoSpedFiscal.V21)]
+        [InlineData(null, CodVersaoSpedFiscal.V21)]
         public void ObterEnumVersaoEFDFiscalTest(VersaoLeiauteSped? v, CodVersaoSpedFiscal? resultadoEsperado)
         {
             var maiorVersao = (int)EnumHelpers.GetEnumMaxValue<CodVersaoSpedFiscal>();
@@ -144,7 +146,7 @@ namespace FiscalBr.Test.Sped.Enums
         }
 
         [Theory]
-        [InlineData(19)]
+        [InlineData(20)]
         public void ObterNumeroVersoesEFDFiscalTest(int qtdEsperada)
         {
             var efd = new ArquivoEFDFiscalV2();

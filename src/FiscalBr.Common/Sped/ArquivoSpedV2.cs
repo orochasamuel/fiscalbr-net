@@ -761,6 +761,8 @@ namespace FiscalBr.Common.Sped
                             return CodVersaoSpedFiscal.V19;
                         case VersaoLeiauteSped.V20:
                             return CodVersaoSpedFiscal.V20;
+                        case VersaoLeiauteSped.V21:
+                            return CodVersaoSpedFiscal.V21;
                     }
                     break;
             }
