@@ -206,7 +206,8 @@ namespace FiscalBr.Common
         [DefaultValue("17")] V17,
         [DefaultValue("18")] V18,
         [DefaultValue("19")] V19,
-        [DefaultValue("20")] V20
+        [DefaultValue("20")] V20,
+        [DefaultValue("21")] V21
     }
 
     public enum CodVersaoSpedECD
@@ -483,7 +484,13 @@ namespace FiscalBr.Common
         /// Versão: 1.19
         /// Validade: 01/01/2026 - 31/12/2026
         /// </summary>
-        [DefaultValue("020")] V20
+        [DefaultValue("020")] V20,
+
+        /// <summary>
+        /// Código: 021
+        /// Validade: 01/01/2027 - 31/12/2027
+        /// </summary>
+        [DefaultValue("021")] V21
     }
 
     public enum SimOuNao
